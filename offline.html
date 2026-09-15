@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Offline — Menteri Cafe</title>
+<meta name="theme-color" content="#2B2420">
+<style>
+  html,body{margin:0;height:100%;background:#2B2420;color:#fff;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Manrope,Arial,sans-serif;}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;padding:24px;text-align:center;
+    padding-top:calc(24px + env(safe-area-inset-top,0px));
+    padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));}
+  .emoji{font-size:44px;}
+  h1{font-size:18px;margin:0;}
+  p{font-size:13px;color:#D9CFC0;max-width:280px;line-height:1.55;margin:0;}
+  button{margin-top:8px;padding:12px 22px;border:none;border-radius:999px;
+    background:#3F6D4E;color:#fff;font-weight:700;font-size:13px;cursor:pointer;}
+</style>
+</head>
+<body>
+  <div class="emoji">☕📡</div>
+  <h1>Tidak ada koneksi internet</h1>
+  <p>Menteri Cafe POS membutuhkan koneksi internet aktif karena data kasir, stok, dan resep tersimpan online. Periksa WiFi / data seluler Anda lalu coba lagi.</p>
+  <button onclick="location.href='./index.html'">🔄 Coba Lagi</button>
+</body>
+</html>

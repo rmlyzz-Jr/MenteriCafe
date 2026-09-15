@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Menteri Cafe POS</title>
+<meta name="description" content="Kasir, resep & HPP, stok, kepegawaian, dan QR menu Menteri Cafe.">
+
+<!-- ============ PWA / installability ============ -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2B2420">
+<meta name="color-scheme" content="light">
+
+<!-- Android / Chrome -->
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+<!-- iOS Safari "Add to Home Screen" -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Menteri Cafe">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+<!-- Windows tiles (harmless if ignored) -->
+<meta name="msapplication-TileColor" content="#2B2420">
+
+<style>
+  :root{
+    --ink:#2B2420; --ink-soft:#4A423A; --muted:#8A7F73;
+    --bg:#FAF7F2; --surface:#fff; --border:#E8E1D6;
+    --primary:#3F6D4E; --primary-tint:#E3EBE1; --accent:#B8752F; --danger:#C1483D;
+    --safe-t:env(safe-area-inset-top, 0px);
+    --safe-b:env(safe-area-inset-bottom, 0px);
+    --safe-l:env(safe-area-inset-left, 0px);
+    --safe-r:env(safe-area-inset-right, 0px);
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Manrope,Arial,sans-serif;
+    overscroll-behavior:none;
+  }
+  body{ position:fixed; inset:0; overflow:hidden; }
+
+  /* ---------- app frame (fills the whole viewport, safe-area aware) ---------- */
+  #frameWrap{
+    position:absolute; inset:0;
+    padding-top:var(--safe-t); padding-bottom:var(--safe-b);
+    padding-left:var(--safe-l); padding-right:var(--safe-r);
+    background:var(--bg);
+  }
+  #appFrame{
+    width:100%; height:100%; border:0; display:block; background:var(--bg);
+  }
+
+  /* ---------- offline banner ---------- */
+  #offlineBar{
+    position:absolute; left:0; right:0; top:var(--safe-t); z-index:40;
+    background:var(--danger); color:#fff; font-size:12.5px; font-weight:700;
+    text-align:center; padding:8px 14px; transform:translateY(-120%);
+    transition:transform .25s ease; box-shadow:0 4px 12px rgba(0,0,0,.15);
+  }
+  #offlineBar.show{ transform:translateY(0); }
+
+  /* ---------- splash / loading overlay ---------- */
+  #splash{
+    position:absolute; inset:0; z-index:50;
+    background:linear-gradient(160deg,#2B2420 0%,#352c26 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:16px; color:#fff; transition:opacity .35s ease, visibility .35s ease;
+  }
+  #splash.hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+  #splash img{ width:84px; height:84px; border-radius:22px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+    animation:pulse 1.6s ease-in-out infinite; }
+  #splash .brand{ font-size:19px; font-weight:800; letter-spacing:.01em; }
+  #splash .brand span{ color:var(--accent); }
+  #splash .spinner{
+    width:26px; height:26px; border-radius:50%;
+    border:3px solid rgba(255,255,255,.25); border-top-color:var(--accent);
+    animation:spin .8s linear infinite;
+  }
+  #splash .hint{ font-size:11.5px; color:#D9CFC0; max-width:260px; text-align:center; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @keyframes pulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.05); } }
+
+  /* ---------- Android install button (floating pill) ---------- */
+  #installBtn{
+    position:absolute; z-index:45;
+    right:calc(16px + var(--safe-r)); bottom:calc(16px + var(--safe-b));
+    display:none; align-items:center; gap:8px;
+    background:var(--primary); color:#fff; border:none; cursor:pointer;
+    padding:12px 18px; border-radius:999px; font-size:13px; font-weight:800;
+    box-shadow:0 10px 24px rgba(63,109,78,.35);
+  }
+  #installBtn.show{ display:inline-flex; }
+  #installBtn:active{ transform:translateY(1px); }
+
+  /* ---------- iOS "Add to Home Screen" sheet ---------- */
+  #iosSheet{
+    position:absolute; inset:0; z-index:60; display:none;
+    align-items:flex-end; background:rgba(43,36,32,.5);
+  }
+  #iosSheet.show{ display:flex; }
+  #iosSheet .card{
+    width:100%; background:#fff; border-radius:20px 20px 0 0;
+    padding:20px 20px calc(20px + var(--safe-b));
+    box-shadow:0 -12px 32px rgba(0,0,0,.2);
+    font-size:13.5px; color:var(--ink-soft); line-height:1.55;
+  }
+  #iosSheet .card h3{ margin:0 0 8px; font-size:16px; color:var(--ink); }
+  #iosSheet .card ol{ margin:0 0 14px; padding-left:18px; }
+  #iosSheet .card b{ color:var(--ink); }
+  #iosSheet .card .icon-row{ display:flex; align-items:center; gap:8px; margin:4px 0; }
+  #iosSheet .card .share-glyph{
+    display:inline-flex; width:22px; height:22px; align-items:center; justify-content:center;
+    border:1.5px solid var(--ink-soft); border-radius:6px; font-size:13px;
+  }
+  #iosSheet button{
+    width:100%; padding:12px; background:var(--ink); color:#fff; border:none;
+    border-radius:11px; font-weight:700; font-size:13.5px; cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+  <div id="frameWrap">
+    <iframe
+      id="appFrame"
+      title="Menteri Cafe POS"
+      src="https://script.google.com/macros/s/AKfycbx8xQOvuXphZ1-dbYoVrlHQJo8V43VTjHGWhk7r2BmxvBVTaALFz5589F8r9ezJKh-Viw/exec"
+      allow="geolocation *; camera *"
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
+  </div>
+
+  <div id="offlineBar">⚠️ Tidak ada koneksi internet — aplikasi ini membutuhkan internet untuk berjalan.</div>
+
+  <div id="splash">
+    <img src="icons/icon-192.png" alt="Menteri Cafe">
+    <div class="brand">Menteri<span>Cafe</span></div>
+    <div class="spinner"></div>
+    <div class="hint">Memuat aplikasi kasir…</div>
+  </div>
+
+  <button id="installBtn">⬇️ Pasang Aplikasi</button>
+
+  <div id="iosSheet">
+    <div class="card">
+      <h3>📲 Pasang di iPhone / iPad</h3>
+      <ol>
+        <li class="icon-row">Ketuk tombol <span class="share-glyph">⬆︎</span> <b>Bagikan</b> di bilah bawah Safari.</li>
+        <li>Gulir lalu pilih <b>"Add to Home Screen" / "Tambah ke Layar Utama"</b>.</li>
+        <li>Ketuk <b>"Tambah"</b> di pojok kanan atas.</li>
+      </ol>
+      <button id="iosSheetClose">Mengerti</button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var APP_URL = "https://script.google.com/macros/s/AKfycbx8xQOvuXphZ1-dbYoVrlHQJo8V43VTjHGWhk7r2BmxvBVTaALFz5589F8r9ezJKh-Viw/exec";
+  var frame = document.getElementById('appFrame');
+  var splash = document.getElementById('splash');
+  var offlineBar = document.getElementById('offlineBar');
+  var installBtn = document.getElementById('installBtn');
+  var iosSheet = document.getElementById('iosSheet');
+  var iosSheetClose = document.getElementById('iosSheetClose');
+
+  // ---------- hide splash once the POS has loaded ----------
+  var splashHidden = false;
+  function hideSplash() {
+    if (splashHidden) return;
+    splashHidden = true;
+    splash.classList.add('hidden');
+  }
+  frame.addEventListener('load', hideSplash);
+  // Safety net: don't trap the user on the splash forever if the load event
+  // doesn't fire the way we expect (some mobile browsers are inconsistent).
+  setTimeout(hideSplash, 6000);
+
+  // ---------- online / offline banner ----------
+  function updateOnlineStatus() {
+    offlineBar.classList.toggle('show', !navigator.onLine);
+  }
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+  updateOnlineStatus();
+
+  // ---------- register service worker (caches the shell only) ----------
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+
+  // ---------- is the app already installed / running standalone? ----------
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+  }
+
+  // ---------- Android / desktop Chrome install prompt ----------
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!isStandalone()) installBtn.classList.add('show');
+  });
+  installBtn.addEventListener('click', function () {
+    if (!deferredPrompt) return;
+    installBtn.classList.remove('show');
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.finally(function () { deferredPrompt = null; });
+  });
+  window.addEventListener('appinstalled', function () {
+    installBtn.classList.remove('show');
+    deferredPrompt = null;
+  });
+
+  // ---------- iOS Safari: no beforeinstallprompt, show manual instructions ----------
+  function isIOS() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function isSafari() {
+    var ua = navigator.userAgent;
+    return /^((?!chrome|android|crios|fxios).)*safari/i.test(ua);
+  }
+  if (isIOS() && isSafari() && !isStandalone()) {
+    var dismissedKey = 'menteri-cafe-ios-install-dismissed';
+    if (!localStorage.getItem(dismissedKey)) {
+      setTimeout(function () { iosSheet.classList.add('show'); }, 1400);
+    }
+    iosSheetClose.addEventListener('click', function () {
+      iosSheet.classList.remove('show');
+      localStorage.setItem(dismissedKey, '1');
+    });
+  } else {
+    iosSheet.style.display = 'none';
+  }
+})();
+</script>
+</body>
+</html>
