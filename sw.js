@@ -1,75 +1,54 @@
-/*
-  Menteri Cafe PWA — service worker
-  ----------------------------------
-  Scope: only the static shell files in THIS repo (index.html, manifest,
-  icons, offline page). The POS itself lives on script.google.com and is
-  loaded inside an <iframe> — it is a separate origin, needs a live network
-  connection to work correctly (live stock, live sessions, printing, etc.),
-  and is intentionally NOT cached here. Caching it would risk serving stale
-  menu prices or stale stock to a cashier, which is worse than showing the
-  offline page.
-*/
-
-const CACHE_VERSION = 'menteri-cafe-shell-v1';
-const SHELL_ASSETS = [
+// Service worker Portal Cafe
+const CACHE = 'portal-cafe-v1';
+const ASSETS = [
   './',
   './index.html',
   './offline.html',
-  './manifest.webmanifest',
+  './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon-maskable-192.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/favicon-32.png'
+  './icons/maskable-192.png',
+  './icons/maskable-512.png'
 ];
 
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL_ASSETS))
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((names) =>
-      Promise.all(
-        names
-          .filter((name) => name !== CACHE_VERSION)
-          .map((name) => caches.delete(name))
-      )
-    ).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
   const url = new URL(req.url);
+  // Hanya tangani file milik situs ini; request ke Google dibiarkan lewat.
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Only handle same-origin GET requests for our own shell.
-  // Everything else (the script.google.com iframe, Google Fonts, etc.)
-  // is left completely untouched and goes straight to the network.
-  if (req.method !== 'GET' || url.origin !== self.location.origin) {
+  if (req.mode === 'navigate') {
+    // Network dulu, kalau offline tampilkan halaman offline.
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          return res;
+        })
+        .catch(() => caches.match('./offline.html'))
+    );
     return;
   }
 
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const network = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => {
-          if (req.mode === 'navigate') return caches.match('./offline.html');
-          return cached;
-        });
-      // Cache-first for instant loads, but keep the cache fresh in the background.
-      return cached || network;
-    })
+  // File statis: cache dulu, lalu network.
+  e.respondWith(
+    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(req, copy));
+      return res;
+    }))
   );
 });

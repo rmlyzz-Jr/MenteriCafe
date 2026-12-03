@@ -1,28 +1,23 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Offline — Menteri Cafe</title>
-<meta name="theme-color" content="#2B2420">
-<style>
-  html,body{margin:0;height:100%;background:#2B2420;color:#fff;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Manrope,Arial,sans-serif;}
-  body{display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:14px;padding:24px;text-align:center;
-    padding-top:calc(24px + env(safe-area-inset-top,0px));
-    padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));}
-  .emoji{font-size:44px;}
-  h1{font-size:18px;margin:0;}
-  p{font-size:13px;color:#D9CFC0;max-width:280px;line-height:1.55;margin:0;}
-  button{margin-top:8px;padding:12px 22px;border:none;border-radius:999px;
-    background:#3F6D4E;color:#fff;font-weight:700;font-size:13px;cursor:pointer;}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal Cafe - Offline</title>
+  <meta name="theme-color" content="#1c1410">
+  <style>
+    html, body { margin: 0; height: 100%; background: #1c1410; color: #f3e6d8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; box-sizing: border-box; }
+    img { width: 96px; height: 96px; border-radius: 22px; }
+    h1 { color: #d9a066; font-size: 22px; margin: 0; }
+    p { margin: 0; opacity: .8; max-width: 320px; line-height: 1.5; }
+    button { background: #d9a066; color: #1c1410; border: 0; border-radius: 10px; padding: 12px 22px; font-weight: 700; font-size: 15px; }
+  </style>
 </head>
 <body>
-  <div class="emoji">☕📡</div>
-  <h1>Tidak ada koneksi internet</h1>
-  <p>Menteri Cafe POS membutuhkan koneksi internet aktif karena data kasir, stok, dan resep tersimpan online. Periksa WiFi / data seluler Anda lalu coba lagi.</p>
-  <button onclick="location.href='./index.html'">🔄 Coba Lagi</button>
+  <img src="icons/icon-192.png" alt="">
+  <h1>Tidak ada koneksi</h1>
+  <p>Portal Cafe butuh internet. Periksa koneksi lalu coba lagi.</p>
+  <button onclick="location.href='./'">Coba lagi</button>
 </body>
 </html>
